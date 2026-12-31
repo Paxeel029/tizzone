@@ -83,7 +83,7 @@ The exit code is 0 only if the work finished and the check found nothing broken.
 
 ## Limits, honestly
 
-- It is young and was built by one person on one computer (Arch Linux). The code allows for other distributions, but it has not been tried on them yet.
+- It is young and was built by one person on one computer (Arch Linux). The automatic tests also pass on Ubuntu, but real use with the model has only been tried on Arch.
 - The automatic check finds broken work, not ugly or mediocre work. It cannot see whether a drawing looks like a cat.
 - The reviewer and the judge are the same model: they catch many mistakes, not all.
 - A program connected through MCP runs **outside** the sandbox.
