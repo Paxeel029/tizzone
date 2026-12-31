@@ -147,7 +147,7 @@ impl Naso {
         let (tx, giu) = channel();
         std::thread::spawn(move || { let mut r = BufReader::new(r); let mut b = vec![]; while r.read_until(0, &mut b).is_ok_and(|n| n > 0) { b.pop(); if let Ok(v) = serde_json::from_slice(&b) { if tx.send(v).is_err() { break; } } b.clear(); } });
         let mut n = Naso { k, su, giu, id: 0, sess: String::new(), eventi: vec![] };
-        n.chiedi("Browser.getVersion", json!({}), 10.0)?;
+        n.chiedi("Browser.getVersion", json!({}), 45.0)?;
         Ok(n)
     }
     fn chiedi(&mut self, m: &str, p: Value, secs: f64) -> Result<Value, String> {
@@ -191,8 +191,8 @@ impl Naso {
     }
     fn guarda_(&mut self, f: &str, richiesta: &str, e: &mut Esito) -> Result<(), String> {
         self.sess.clear(); self.eventi.clear();
-        let t = self.chiedi("Target.createTarget", json!({"url": "about:blank"}), 10.0)?["targetId"].clone();
-        self.sess = self.chiedi("Target.attachToTarget", json!({"targetId": t, "flatten": true}), 10.0)?["sessionId"].as_str().unwrap_or("").into();
+        let t = self.chiedi("Target.createTarget", json!({"url": "about:blank"}), 30.0)?["targetId"].clone();
+        self.sess = self.chiedi("Target.attachToTarget", json!({"targetId": t, "flatten": true}), 30.0)?["sessionId"].as_str().unwrap_or("").into();
         for m in ["Page.enable", "Runtime.enable", "Network.enable"] { self.chiedi(m, json!({}), 5.0)?; }
         self.misura(1280, 720);
         let url = f.split('/').map(|p| p.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect::<String>()).collect::<Vec<_>>().join("/");
@@ -257,9 +257,9 @@ mod t {
     #[test] fn svista_di_alfabeto() { let e = v("alf", &[("a.md", "Il mare \u{8ff0}\u{8ff0} calmo\n")], "scrivi un testo"); assert!(!e.rotto() && e.ritocchi[0].contains("line 1"), "{e:?}"); assert!(v("alf2", &[("a.md", "\u{8ff0}")], "scrivi in cinese").ritocchi.is_empty()); }
     // one test per page, so that they run together
     #[test] fn pagine_sana() { if chrome().is_none() { return; } let ok = v("ok", &[("index.html", "<h1>Ciao a tutti</h1><p>testo della pagina</p>")], "fammi un sito"); assert!(!ok.rotto() && ok.fatto.len() == 1, "{ok:?}"); }
-    #[test] fn pagine_errore() { if chrome().is_none() { return; } let e = v("err", &[("un nome.html", "<h1>x</h1><script>manca()</script>")], ""); assert!(e.problemi[0].contains("manca is not defined"), "{e:?}"); }
-    #[test] fn pagine_vuota() { if chrome().is_none() { return; } assert!(v("vuota", &[("a.html", "<canvas></canvas>")], "").rotto()); }
-    #[test] fn pagine_ferma() { if chrome().is_none() { return; } assert!(v("fermo", &[("a.html", "<h1>Gioco</h1><button>Gioca</button>")], "fammi un gioco").rotto()); }
+    #[test] fn pagine_errore() { if chrome().is_none() { return; } let e = v("err", &[("un nome.html", "<h1>x</h1><script>manca()</script>")], ""); assert!(e.problemi.first().is_some_and(|p| p.contains("manca is not defined")), "{e:?}"); }
+    #[test] fn pagine_vuota() { if chrome().is_none() { return; } let e = v("vuota", &[("a.html", "<canvas></canvas>")], ""); assert!(e.rotto(), "{e:?}"); }
+    #[test] fn pagine_ferma() { if chrome().is_none() { return; } let e = v("fermo", &[("a.html", "<h1>Gioco</h1><button>Gioca</button>")], "fammi un gioco"); assert!(e.rotto(), "{e:?}"); }
     #[test] fn pagine_gioco() { if chrome().is_none() { return; } let g = v("gioco", &[("a.html", "<h1 id=h>Gioco</h1><button onclick=\"n=1\">Gioca</button><script>let n=0;onkeydown=()=>{if(n)h.textContent='punti '+(++n)}</script>")], "un gioco"); assert!(!g.rotto(), "{g:?}"); }
-    #[test] fn pagine_bloccata() { if chrome().is_none() { return; } assert!(v("blocco", &[("a.html", "<h1>x</h1><script>while(true){}</script>")], "").rotto()); }
+    #[test] fn pagine_bloccata() { if chrome().is_none() { return; } let e = v("blocco", &[("a.html", "<h1>x</h1><script>while(true){}</script>")], ""); assert!(e.rotto(), "{e:?}"); }
 }
