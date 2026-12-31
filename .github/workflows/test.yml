@@ -1,0 +1,22 @@
+name: test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        lang: [en, it]
+    env:
+      TIZZONE_LANG: ${{ matrix.lang }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update && sudo apt-get install -y bubblewrap python3-pytest
+      # recent Ubuntu blocks the user namespaces that bubblewrap needs
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: cargo build --locked
+      - run: cargo test --locked -- --skip pagine
+      - name: page checks in a real browser
+        run: cargo test --locked pagine
